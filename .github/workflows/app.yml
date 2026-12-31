@@ -1,0 +1,32 @@
+name: App
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: npm test && VITE_GOOGLE_CLIENT_ID=test npm run build && CHROME=/usr/bin/google-chrome npm run e2e && npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+
+  # Runs once Pages is turned on in the repository's settings.
+  deploy:
+    needs: web
+    if: github.ref == 'refs/heads/main' && github.event.repository.has_pages
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.pages.outputs.page_url }}" }
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4
