@@ -31,7 +31,6 @@ input[type=range] { width: 100%; height: 44px; margin: 0; accent-color: var(--in
 .app > main { max-width: 640px; margin: 0 auto; padding: calc(var(--top) + 14px) 20px calc(var(--bottom) + 104px); }
 main > section + section { margin-top: 36px; }
 main section > * + * { margin-top: 12px; }
-.brand { min-height: 44px; padding-top: 7px; }
 .name { overflow-wrap: anywhere; }
 
 nav { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; background: var(--paper); padding: 4px 8px var(--bottom); }
@@ -64,6 +63,10 @@ main section > .head + * { margin-top: 4px; }
 .rows li { display: flex; align-items: center; gap: 4px; }
 .rows b { display: block; font-size: 1.0625rem; font-weight: 400; overflow-wrap: anywhere; } .rows small { display: block; }
 .row { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; padding: 12px 0; border: 0; border-radius: 14px; text-align: left; }
+a.row { min-height: 60px; color: inherit; text-decoration: none; } a.row .icon { flex: none; width: 20px; color: var(--soft); }
+.tabs { display: flex; gap: 8px; } .tabs .pill { border-color: transparent; background: var(--fill); } .tabs [aria-current] { background: var(--ink); color: var(--paper); font-weight: 600; }
+.where { display: flex; align-items: center; min-height: 44px; } .where h1 { min-width: 0; overflow-wrap: anywhere; }
+.where a { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -12px; color: inherit; }
 .row > span { flex: 1; min-width: 0; }
 .more { display: grid; place-items: center; width: 44px; padding: 0; border: 0; color: var(--soft); } .more svg { stroke-width: 2.6; }
 .level { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; } .level i { display: block; height: 100%; border-radius: 2px; background: var(--ink); }

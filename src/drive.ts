@@ -4,7 +4,13 @@ import config from './config.json'
 const CLIENT_ID: string = import.meta.env.VITE_GOOGLE_CLIENT_ID || config.googleClientId
 export const hasDrive = !!CLIENT_ID
 
-export interface DriveFile { id: string; name: string; size?: string; modifiedTime: string }
+export interface DriveFile { id: string; name: string; size?: string; modifiedTime: string; mimeType?: string }
+
+export const FOLDER = 'application/vnd.google-apps.folder'
+export const isFolder = (f: DriveFile) => f.mimeType === FOLDER
+/** Two places that hold no name of their own in Drive's answers. */
+export const ROOT = 'root'
+export const SHARED = 'shared'
 interface TokenReply { access_token?: string; expires_in?: number | string; error?: string }
 interface Gis {
   initTokenClient(o: {
@@ -79,17 +85,33 @@ async function call(path: string, signal?: AbortSignal) {
   throw new Error(`Google Drive ตอบกลับผิดพลาด (${r.status}) ลองใหม่อีกครั้ง`)
 }
 
-export async function listFiles(search: string, page: string | undefined, signal: AbortSignal) {
+/** `where` is a folder. A search always looks through the whole Drive. */
+export async function listFiles(search: string, where: string | null, page: string | undefined, signal: AbortSignal) {
   const word = search.trim().replace(/\\/g, '\\\\').replace(/'/g, "\\'")
+  const inside = !word && where
+  const place = where === SHARED ? 'sharedWithMe = true' : `'${where}' in parents`
   const q = new URLSearchParams({
-    q: `mimeType = 'application/pdf' and trashed = false${word && ` and (name contains '${word}' or fullText contains '${word}')`}`,
-    fields: 'nextPageToken,files(id,name,size,modifiedTime)', pageSize: '40',
+    q: inside ? `${place} and trashed = false and (mimeType = '${FOLDER}' or mimeType = 'application/pdf')`
+      : `mimeType = 'application/pdf' and trashed = false${word && ` and (name contains '${word}' or fullText contains '${word}')`}`,
+    fields: 'nextPageToken,files(id,name,size,modifiedTime,mimeType)', pageSize: inside ? '100' : '40',
     supportsAllDrives: 'true', includeItemsFromAllDrives: 'true',
   })
   // Drive refuses a sort order together with a search inside the files.
-  if (!word) q.set('orderBy', 'recency desc')
+  if (!word) q.set('orderBy', inside ? 'folder,name_natural' : 'recency desc')
   if (page) q.set('pageToken', page)
   return await (await call(`files?${q}`, signal)).json() as { files: DriveFile[]; nextPageToken?: string }
+}
+
+export interface Folder { name: string; up: string }
+const folders = new Map<string, Folder>([[ROOT, { name: 'ไดรฟ์ของฉัน', up: '' }], [SHARED, { name: 'แชร์กับฉัน', up: '' }]])
+export const knownFolder = (id: string) => folders.get(id)
+export const rememberFolder = (id: string, f: Folder) => folders.set(id, f)
+/** For a folder opened directly, as after a reload. */
+export async function readFolder(id: string, signal: AbortSignal) {
+  const f = await (await call(`files/${encodeURIComponent(id)}?fields=name,parents&supportsAllDrives=true`, signal)).json() as { name: string; parents?: string[] }
+  const folder = { name: f.name, up: f.parents?.[0] ?? ROOT }
+  folders.set(id, folder)
+  return folder
 }
 
 export async function download(f: DriveFile, onPart: (share: number) => void, signal: AbortSignal) {

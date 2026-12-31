@@ -5,13 +5,15 @@ import { addDoc, docFor, getDoc, getFile, listDocs, removeDoc, saveDoc, sizeText
 import { Reader } from './Reader'
 import { Cover, DeleteButton, Emoji, emojiOf, Icon, Sheet } from './ui'
 
-type Tab = 'home' | 'drive'
-const readTab = (): Tab => (location.hash === '#drive' ? 'drive' : 'home')
+/** '' is the start page, 'drive' the newest files, 'drive/<id>' a folder. */
+const readRoute = () => (/^#drive(\/[\w-]+)?$/.test(location.hash) ? location.hash.slice(1) : '')
+const DRIVE = 'drive-view'
 const isReading = () => location.hash === '#read'
 
 export function App() {
   const [docs, setDocs] = useState<Doc[] | null>(null)
-  const [tab, setTab] = useState<Tab>(readTab)
+  const [route, setRoute] = useState(readRoute)
+  const tab = route ? 'drive' : 'home'
   const [reading, setReading] = useState<{ doc: Doc; file: Blob } | null>(null)
   const [getting, setGetting] = useState<{ name: string; share: number; stop: () => void } | null>(null)
   const [error, setError] = useState('')
@@ -25,11 +27,13 @@ export function App() {
     // The page being read lives only in memory, so a reload starts from the list.
     if (isReading()) history.replaceState(null, '', '#home')
     refresh()
-    const read = () => { if (!isReading()) { setReading(null); setTab(readTab()); refresh() } }
+    const read = () => { if (!isReading()) { setReading(null); setRoute(readRoute()); refresh() } }
     window.addEventListener('hashchange', read)
     return () => window.removeEventListener('hashchange', read)
   }, [refresh])
 
+  // The Drive button opens the way of looking that was used last.
+  if (route) localStorage.setItem(DRIVE, route === 'drive' ? 'drive' : 'drive/root')
   const start = (doc: Doc, file: Blob) => { setError(''); setReading({ doc, file }); location.hash = 'read' }
 
   const openDoc = async (d: Doc) => {
@@ -78,14 +82,14 @@ export function App() {
         <strong>อ่าน</strong>
         <a href="#home" aria-current={tab === 'home' ? 'page' : undefined}><Icon d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z" /><span>ล่าสุด</span></a>
         <button type="button" className="add" onClick={() => picker.current?.click()}><Icon d="M12 5v14M5 12h14" /><span>เปิดไฟล์ในเครื่อง</span></button>
-        <a href="#drive" aria-current={tab === 'drive' ? 'page' : undefined}><Icon d="M9 4h6l6 11-3 5H6l-3-5zM9 4l6 11M15 4 6 20M3 15h18" /><span>Drive</span></a>
+        <a href={`#${localStorage.getItem(DRIVE) ?? 'drive'}`} aria-current={tab === 'drive' ? 'page' : undefined}><Icon d="M9 4h6l6 11-3 5H6l-3-5zM9 4l6 11M15 4 6 20M3 15h18" /><span>Drive</span></a>
       </nav>
       <input ref={picker} type="file" accept="application/pdf,.pdf" hidden aria-label="เลือกไฟล์ PDF"
         onChange={(e) => { openLocal(e.target.files?.[0]); e.target.value = '' }} />
       <main>
         {error && <p className="error" role="alert">{error}</p>}
         {tab === 'home' && docs && <Home docs={docs} open={openDoc} pick={() => picker.current?.click()} refresh={refresh} />}
-        {tab === 'drive' && <DrivePage open={openDrive} />}
+        {tab === 'drive' && <DrivePage key={route} where={route.split('/')[1] ?? null} open={openDrive} />}
       </main>
       {getting && (
         <Sheet title="กำลังโหลดจาก Drive" onClose={getting.stop}>
