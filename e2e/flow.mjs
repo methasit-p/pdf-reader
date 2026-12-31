@@ -17,8 +17,11 @@ const URL_ = `http://localhost:${server.address().port}/pdf-reader/`
 mkdirSync('shots', { recursive: true })
 const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox'] })
 const maker = await browser.newPage()
-await maker.setContent('<style>h1{break-before:page}h1:first-child{break-before:auto}</style>' + Array.from({ length: 30 }, (_, i) =>
+// The font is built in, because a build machine may have no Thai font and would write a PDF without Thai text.
+const face = (part) => `@font-face{font-family:A;src:url(data:font/woff2;base64,${readFileSync(`node_modules/@fontsource/anuphan/files/anuphan-${part}-400-normal.woff2`, 'base64')})}`
+await maker.setContent(`<style>${face('latin').replace('}', ';unicode-range:U+0-7F}')}${face('thai').replace('}', ';unicode-range:U+E00-E7F}')}body{font-family:A}</style>` + '<style>h1{break-before:page}h1:first-child{break-before:auto}</style>' + Array.from({ length: 30 }, (_, i) =>
   `<h1>บทที่ ${i + 1} ฟังก์ชันลอการิทึม</h1><p>ดื่มน้ำก่อนอ่านหน้านี้ ${i === 19 ? 'คำพิเศษอยู่ตรงนี้ needle' : 'เนื้อหา'}</p>`).join(''))
+await maker.evaluate(() => document.fonts.ready)
 const pdf = await maker.pdf({ format: 'A4' })
 await maker.close()
 writeFileSync('shots/test.pdf', pdf)
