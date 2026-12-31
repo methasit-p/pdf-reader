@@ -92,6 +92,15 @@ main section > .head + * { margin-top: 4px; }
 .text { position: absolute; inset: 0; line-height: 1; text-align: initial; transform-origin: 0 0; text-size-adjust: none; forced-color-adjust: none; -webkit-text-size-adjust: none; }
 .text span, .text br { position: absolute; color: transparent; white-space: pre; cursor: text; transform-origin: 0 0; }
 .text span.markedContent { top: 0; height: 0; } .text ::selection { background: rgba(0, 90, 255, .28); }
+/* The colours go under the print, as real ink does. */
+.page { isolation: isolate; }
+.paint { position: absolute; inset: 0; mix-blend-mode: multiply; } .paint i { position: absolute; border-radius: 2px; }
+.yellow { --pen: #ffe14d; } .green { --pen: #9be8a0; } .pink { --pen: #ffb0d0; } .blue { --pen: #a5d8ff; }
+.paint i, .swatch { background: var(--pen); }
+.swatch { flex: none; display: block; width: 26px; height: 26px; border-radius: 50%; } [aria-pressed=true] > .swatch { box-shadow: 0 0 0 2.5px var(--paper), 0 0 0 4.5px var(--ink); }
+.marking { touch-action: none; } .marking .text { user-select: none; -webkit-user-select: none; } .marking .text, .marking .text span { cursor: crosshair; }
+.toast { position: absolute; z-index: 1; left: 16px; right: 16px; bottom: calc(var(--bottom) + 84px); text-align: center; }
+.quote { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .marks i { position: absolute; background: rgba(255, 214, 0, .45); border-radius: 2px; } .marks { position: absolute; inset: 0; } .marks .now { background: rgba(255, 140, 0, .6); }
 .wait { position: absolute; left: 24px; right: 24px; top: 45%; text-align: center; color: var(--soft); } .wait.error { color: var(--red); }
 
@@ -108,6 +117,7 @@ main section > .head + * { margin-top: 4px; }
 
 .night { --ink: #fff; --paper: #000; --soft: #a0a0a0; --line: #333; --fill: #1f1f1f; color: var(--ink); background: #000; color-scheme: dark; }
 .night .page { background: #0d0d0d; } .night .page canvas { filter: invert(.95) hue-rotate(180deg); }
+.night .paint { mix-blend-mode: normal; opacity: .42; }
 .night button.main { color: #000; } .night button.main:active { background: #ccc; }
 .night input::placeholder { color: #a0a0a0; } .night .sheet { background: #141414; }
 .night .marks i { background: rgba(255, 200, 0, .4); } .night .marks .now { background: rgba(255, 140, 0, .65); }

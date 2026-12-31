@@ -1,4 +1,6 @@
-/** What is kept on this device: the PDF files, and where reading stopped in each. */
+import type { Highlight } from './highlight'
+
+/** What is kept on this device: the PDF files, where reading stopped in each, and the highlights. */
 export interface Doc {
   id: string
   name: string
@@ -8,6 +10,7 @@ export interface Doc {
   /** How far down that page, 0 to 1. */
   at: number
   pages: number
+  lights?: Highlight[]
   /** Drive's own time stamp, to notice a newer copy there. */
   modified?: string
 }

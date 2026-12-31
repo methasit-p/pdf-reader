@@ -6,7 +6,7 @@ export function plain(raw: string) {
   for (const ch of raw) {
     for (const c of ch.normalize('NFKC').toLowerCase()) {
       // PDFs break lines anywhere, and write sara am (ำ) as nikhahit + sara aa, often in another order.
-      if (/\s|\u0e4d|\u00ad|\u200b/.test(c)) continue
+      if (/\s|\0|\u0e4d|\u00ad|\u200b/.test(c)) continue
       text += c
       for (let k = 0; k < c.length; k++) at.push(i)
     }

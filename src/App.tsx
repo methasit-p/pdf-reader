@@ -33,9 +33,10 @@ export function App() {
   const start = (doc: Doc, file: Blob) => { setError(''); setReading({ doc, file }); location.hash = 'read' }
 
   const openDoc = async (d: Doc) => {
-    const file = await getFile(d.id).catch(() => undefined)
+    // The list on the screen can be older than what the reader saved last.
+    const [file, saved] = await Promise.all([getFile(d.id), getDoc(d.id)]).catch(() => [undefined, undefined])
     if (!file) return setError('ไม่พบไฟล์นี้ในเครื่องแล้ว เปิดจาก Drive หรือเลือกไฟล์ใหม่')
-    const doc = { ...d, openedAt: Date.now() }
+    const doc = { ...(saved ?? d), openedAt: Date.now() }
     saveDoc(doc).catch(() => {})
     start(doc, file)
   }
@@ -129,7 +130,7 @@ function Home({ docs, open, pick, refresh }: { docs: Doc[]; open: (d: Doc) => vo
               <button type="button" className="row" onClick={() => open(d)}>
                 <Emoji>{emojiOf(d.name)}</Emoji>
                 <span>
-                  <b>{title(d.name)}</b><small>หน้า {d.page}{d.pages > 0 && ` จาก ${d.pages}`}</small>
+                  <b>{title(d.name)}</b><small>หน้า {d.page}{d.pages > 0 && ` จาก ${d.pages}`}{!!d.lights?.length && ` · ไฮไลต์ ${d.lights.length}`}</small>
                   <i className="level" aria-hidden="true"><i style={{ width: `${done(d) * 100}%` }} /></i>
                 </span>
               </button>
@@ -141,7 +142,7 @@ function Home({ docs, open, pick, refresh }: { docs: Doc[]; open: (d: Doc) => vo
       {menu && (
         <Sheet title="ไฟล์นี้" onClose={() => setMenu(null)}>
           <p className="name">{title(menu.name)}</p>
-          <p className="note">{sizeText(menu.size)} เก็บไว้อ่านโดยไม่ต้องต่ออินเทอร์เน็ต ลบแล้วหน้าที่ค้างไว้จะหายด้วย แต่ไฟล์ต้นฉบับยังอยู่</p>
+          <p className="note">{sizeText(menu.size)} เก็บไว้อ่านโดยไม่ต้องต่ออินเทอร์เน็ต ลบแล้วหน้าที่ค้างไว้และไฮไลต์จะหายด้วย แต่ไฟล์ต้นฉบับยังอยู่</p>
           <div className="actions"><DeleteButton label="ลบออกจากแอป" onDelete={async () => { await removeDoc(menu.id); setMenu(null); refresh() }} /></div>
         </Sheet>
       )}
